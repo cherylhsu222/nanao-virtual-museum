@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import StoryResponseCard from './StoryResponseCard.jsx';
+import StoryVideoDialog from './StoryVideoDialog.jsx';
 import { memoryFeaturedStories } from '../data/memoryFeaturedStories.js';
 
 export default function MemoryFeaturedStories({ overlayRef }) {
   const [responseStory, setResponseStory] = useState(null);
+  const [videoStory, setVideoStory] = useState(null);
   return <><div ref={overlayRef} className="memory-featured-overlay" aria-label="南澳記憶庫精選故事" aria-hidden="true">
     <div className="memory-featured-track">
       <section className="memory-featured-panel memory-featured-intro">
@@ -27,7 +29,10 @@ export default function MemoryFeaturedStories({ overlayRef }) {
             <p className="memory-featured-meta">{story.location} · {story.period}</p>
             <p className="memory-featured-excerpt">{story.excerpt}</p>
             <p className="memory-featured-credit">記憶分享：{story.sharer}</p>
-            <button type="button" className="memory-response-trigger" onClick={() => setResponseStory(story)}>回應這則故事 <span aria-hidden="true">↗</span></button>
+            <div className="memory-featured-actions">
+              {story.video && <button type="button" className="memory-video-trigger" onClick={() => setVideoStory(story)}><span aria-hidden="true">▶</span> {story.video.label}</button>}
+              <button type="button" className="memory-response-trigger" onClick={() => setResponseStory(story)}>回應這則故事 <span aria-hidden="true">↗</span></button>
+            </div>
           </div>
         </article>
       ))}
@@ -42,5 +47,5 @@ export default function MemoryFeaturedStories({ overlayRef }) {
         </div>
       </section>
     </div>
-  </div>{responseStory && <StoryResponseCard key={responseStory.id} story={responseStory} onClose={() => setResponseStory(null)} />}</>;
+  </div>{responseStory && <StoryResponseCard key={responseStory.id} story={responseStory} onClose={() => setResponseStory(null)} />}{videoStory && <StoryVideoDialog key={videoStory.id} video={videoStory.video} onClose={() => setVideoStory(null)} />}</>;
 }
