@@ -81,7 +81,13 @@ export function createClickNavigation({ getScreen, setScreen, onChange }) {
   const previous = () => goTo(index - 1);
 
   // 從問答頁直接跳進某一章時，找最接近的停點
+  // （從捲動版切換過來時也走這裡；screen 是段落 id 時直接到投稿／問卷）
   function enterAt(screen) {
+    if (typeof screen === 'string') {
+      const trailing = TRAILING_SECTIONS.indexOf(`#${screen}`);
+      if (trailing >= 0) { goTo(CLICK_STOPS.length + trailing, { instant: true }); return; }
+      screen = 0;
+    }
     let nearest = 0;
     CLICK_STOPS.forEach((stop, i) => { if (Math.abs(stop - screen) < Math.abs(CLICK_STOPS[nearest] - screen)) nearest = i; });
     lockScroll(true);
@@ -179,6 +185,8 @@ export function createClickNavigation({ getScreen, setScreen, onChange }) {
     previous,
     enterAt,
     stopsCount: total,
+    // 切換到捲動版時帶過去的目前位置
+    position: () => (inStory() ? CLICK_STOPS[index] : TRAILING_SECTIONS[index - CLICK_STOPS.length].slice(1)),
     destroy() {
       tween?.kill();
       lockScroll(false);

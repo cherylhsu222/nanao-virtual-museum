@@ -3,16 +3,20 @@ import {createRoot} from 'react-dom/client';
 import NanaoScrollyMap from './components/NanaoScrollyMap.jsx';
 import HomeHero from './components/HomeHero.jsx';
 import OpeningQuestions from './components/OpeningQuestions.jsx';
+import { readSwitchTarget } from './lib/modeSwitch.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles.css';
 import './layout-overrides.css';
 import './home.css';
 import './v2.css';
 
+// 從另一個瀏覽模式切換過來（網址帶 ?at=）時，略過首頁與問答，直接接續。
+const switchTarget = readSwitchTarget();
+
 function MuseumApp() {
-  const [enteredMuseum, setEnteredMuseum] = useState(false);
+  const [enteredMuseum, setEnteredMuseum] = useState(switchTarget !== null);
   const [questionsOpen, setQuestionsOpen] = useState(false);
-  const [entryScreen, setEntryScreen] = useState(0);
+  const [entryScreen, setEntryScreen] = useState(switchTarget ?? 0);
   const [visit, setVisit] = useState(0);
   const returnHome = useCallback(() => {
     setQuestionsOpen(false);

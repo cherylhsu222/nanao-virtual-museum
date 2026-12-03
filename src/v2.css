@@ -458,3 +458,33 @@ html.click-locked body { overflow: hidden; }
 .chapter-menu-list button:hover, .chapter-menu-list button:focus-visible { background: #e6ebe2; }
 /* 桌機版知識圖譜字卡原本貼在右上角，往下讓出選單按鈕的位置 */
 @media (min-width: 641px) { .knowledge-graph .knowledge-card { top: 88px; } }
+
+/* ── 右上角：捲動版／點擊版切換（漢堡選單左邊） ───────── */
+.mode-switch {
+  position: fixed;
+  top: clamp(14px, 2.4vh, 24px);
+  right: calc(clamp(18px, 2.4vw, 36px) + 58px);
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 48px;
+  padding: 0 16px 0 13px;
+  border: 1px solid rgba(67,83,72,.22);
+  border-radius: 24px;
+  background: rgba(251,248,238,.94);
+  box-shadow: 0 6px 18px rgba(40,55,45,.12);
+  color: #435348;
+  font-size: 14px;
+  letter-spacing: .06em;
+  text-decoration: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .35s ease, visibility .35s ease, box-shadow .2s ease, background .2s ease;
+}
+.mode-switch.is-visible { opacity: 1; visibility: visible; }
+.mode-switch:hover, .mode-switch:focus-visible { background: #fffdf5; box-shadow: 0 10px 24px rgba(40,55,45,.18); }
+.mode-switch svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 600px) {
+  .mode-switch { padding: 0 12px 0 10px; font-size: 13px; letter-spacing: .03em; }
+}
