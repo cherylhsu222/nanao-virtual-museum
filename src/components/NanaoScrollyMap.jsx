@@ -33,6 +33,8 @@ import { memoryNodes, DEFAULT_MEMORY_TITLE } from '../data/memoryNodes.js';
 import ExplorationMapOverlay from './ExplorationMapOverlay.jsx';
 import FeedbackSurvey from './FeedbackSurvey.jsx';
 import ChapterMenu from './ChapterMenu.jsx';
+import ModeSwitch from './ModeSwitch.jsx';
+import { currentTrailingSection } from '../lib/modeSwitch.js';
 import GestureHint from './GestureHint.jsx';
 import { createStepNavigation } from '../lib/stepNavigation.js';
 
@@ -72,6 +74,7 @@ export default function NanaoScrollyMap({ onComplete, onProgress, onOldSettlemen
   const graphRef = useRef();
   const sectionRef = useRef();
   const jumpToScreenRef = useRef(() => {});
+  const positionRef = useRef(() => 0);
   const stageRef = useRef();
   const mapRef = useRef();
   const photoRef = useRef();
@@ -95,7 +98,7 @@ export default function NanaoScrollyMap({ onComplete, onProgress, onOldSettlemen
       jumpToScreenRef.current(entryScreen);
       stepNavRef.current?.report();
       // 從問答頁直接跳進知識圖譜或記憶庫時，提示可以往下滑。
-      setEntryCue(entryScreen > 0);
+      setEntryCue(typeof entryScreen === 'number' && entryScreen > 0);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [entered, entryScreen]);
@@ -783,6 +786,13 @@ export default function NanaoScrollyMap({ onComplete, onProgress, onOldSettlemen
     });
     jumpToScreenRef.current = screen => {
       const trigger = tween.scrollTrigger;
+      // 從點擊版切換過來、原本在投稿或問卷段落：直接捲到那一段。
+      if (typeof screen === 'string') {
+        const section = document.getElementById(screen);
+        if (section) window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
+        ScrollTrigger.update();
+        return;
+      }
       const progress = Math.max(0, Math.min(1, screen / TOTAL_SCREENS));
       // Jump directly: do not scrub through all the skipped chapters.
       window.scrollTo({ top: trigger.start + (trigger.end - trigger.start) * progress, behavior: 'instant' });
@@ -790,6 +800,14 @@ export default function NanaoScrollyMap({ onComplete, onProgress, onOldSettlemen
       trigger.getTween()?.progress?.(1);
       tween.progress(progress);
       render();
+    };
+    // 切換到點擊版時帶過去的目前位置
+    positionRef.current = () => {
+      const section = currentTrailingSection();
+      if (section) return section;
+      const trigger = tween.scrollTrigger;
+      const progress = Math.max(0, Math.min(1, (window.scrollY - trigger.start) / Math.max(1, trigger.end - trigger.start)));
+      return progress * TOTAL_SCREENS;
     };
     const screenToY = screen => {
       const trigger = tween.scrollTrigger;
@@ -825,5 +843,5 @@ export default function NanaoScrollyMap({ onComplete, onProgress, onOldSettlemen
     };
   }, []);
 
-  return <main inert={!entered} aria-hidden={entered ? 'false' : 'true'}><section id="chapter-1" ref={sectionRef} className="story" data-selected-settlement={selectedSettlement?.id ?? ''} aria-label="南澳地圖動畫"><div ref={stageRef} className="stage"><div ref={mapRef} className="map" aria-label="南澳地理位置互動地圖" /><img ref={photoRef} className="ruiyan-photo" src="/images/瑞岩部落.jpg" alt="" draggable="false" /><p ref={photoCreditRef} className="ruiyan-photo-credit">照片：<a href="https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Place&amp;id=620185" target="_blank" rel="noopener noreferrer">舊瑞岩</a>／CC BY 3.0 TW／原住民族委員會原住民族文化發展中心 @ 國家文化記憶庫</p><StoryCaptions captionsRef={captionsRef} /><p ref={scrollCueRef} className="scroll-cue" aria-hidden="true"><GestureHint type="scroll">往下捲動，探索更多故事</GestureHint></p><OldSettlementCard image={OLD_SETTLEMENT_IMAGES[selectedSettlement?.id]} settlement={selectedSettlement} open={Boolean(selectedSettlement)} onClose={() => clearSelectionRef.current()} /><ContinuationOverlay overlayRef={continuationRef} onMode={value => modernRef.current?.setView(value)} /><KnowledgeGraphOverlay graphRef={graphRef} /><MemoryMapOverlay overlayRef={memoryRef} /><MemoryFeaturedStories overlayRef={featuredRef} /><ExplorationMapOverlay overlayRef={explorationMapRef} /><MemoryStoryCard memory={selectedMemory} open={Boolean(selectedMemory)} onClose={() => { memoryMarkersRef.current.forEach(({ element }) => element.classList.remove('is-selected')); selectedMemoryRef.current = null; setSelectedMemory(null); }} /></div></section><p className={`entry-cue${entryCue ? ' is-visible' : ''}`} aria-hidden="true"><GestureHint type="scroll">往下捲動，或按右下角的「下一步」</GestureHint></p><nav className={`step-nav${entered && stepNav.visible ? ' is-visible' : ''}`} aria-label="上一步、下一步"><button type="button" className="step-nav-button is-previous" onClick={() => stepNavRef.current?.previous()} aria-label="上一步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg><span>上一步</span></button><button type="button" className="step-nav-button is-next" disabled={stepNav.index >= stepNav.total - 1} onClick={() => stepNavRef.current?.next()} aria-label="下一步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg><span>下一步</span></button></nav><ChapterMenu visible={entered} onJump={screen => { jumpToScreenRef.current(screen); stepNavRef.current?.report(); }} /><MemoryContribution standalone /><FeedbackSurvey /></main>;
+  return <main inert={!entered} aria-hidden={entered ? 'false' : 'true'}><section id="chapter-1" ref={sectionRef} className="story" data-selected-settlement={selectedSettlement?.id ?? ''} aria-label="南澳地圖動畫"><div ref={stageRef} className="stage"><div ref={mapRef} className="map" aria-label="南澳地理位置互動地圖" /><img ref={photoRef} className="ruiyan-photo" src="/images/瑞岩部落.jpg" alt="" draggable="false" /><p ref={photoCreditRef} className="ruiyan-photo-credit">照片：<a href="https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Place&amp;id=620185" target="_blank" rel="noopener noreferrer">舊瑞岩</a>／CC BY 3.0 TW／原住民族委員會原住民族文化發展中心 @ 國家文化記憶庫</p><StoryCaptions captionsRef={captionsRef} /><p ref={scrollCueRef} className="scroll-cue" aria-hidden="true"><GestureHint type="scroll">往下捲動，探索更多故事</GestureHint></p><OldSettlementCard image={OLD_SETTLEMENT_IMAGES[selectedSettlement?.id]} settlement={selectedSettlement} open={Boolean(selectedSettlement)} onClose={() => clearSelectionRef.current()} /><ContinuationOverlay overlayRef={continuationRef} onMode={value => modernRef.current?.setView(value)} /><KnowledgeGraphOverlay graphRef={graphRef} /><MemoryMapOverlay overlayRef={memoryRef} /><MemoryFeaturedStories overlayRef={featuredRef} /><ExplorationMapOverlay overlayRef={explorationMapRef} /><MemoryStoryCard memory={selectedMemory} open={Boolean(selectedMemory)} onClose={() => { memoryMarkersRef.current.forEach(({ element }) => element.classList.remove('is-selected')); selectedMemoryRef.current = null; setSelectedMemory(null); }} /></div></section><p className={`entry-cue${entryCue ? ' is-visible' : ''}`} aria-hidden="true"><GestureHint type="scroll">往下捲動，或按右下角的「下一步」</GestureHint></p><nav className={`step-nav${entered && stepNav.visible ? ' is-visible' : ''}`} aria-label="上一步、下一步"><button type="button" className="step-nav-button is-previous" onClick={() => stepNavRef.current?.previous()} aria-label="上一步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg><span>上一步</span></button><button type="button" className="step-nav-button is-next" disabled={stepNav.index >= stepNav.total - 1} onClick={() => stepNavRef.current?.next()} aria-label="下一步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg><span>下一步</span></button></nav><ModeSwitch visible={entered} getPosition={() => positionRef.current()} /><ChapterMenu visible={entered} onJump={screen => { jumpToScreenRef.current(screen); stepNavRef.current?.report(); }} /><MemoryContribution standalone /><FeedbackSurvey /></main>;
 }
