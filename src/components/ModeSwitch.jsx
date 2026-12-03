@@ -3,7 +3,7 @@ import { isClickMode, otherModeUrl } from '../lib/modeSwitch.js';
 
 // 右上角漢堡選單左邊的小膠囊：切換捲動版／點擊版，並接續目前看到的段落。
 export default function ModeSwitch({ visible, getPosition }) {
-  const label = isClickMode ? '捲動瀏覽' : '點擊瀏覽';
+  const label = isClickMode ? '捲動模式' : '點擊模式';
   const hint = isClickMode ? '改用捲動方式瀏覽，接續目前段落' : '改用按鈕一步一步瀏覽，接續目前段落';
   return <a
     className={`mode-switch${visible ? ' is-visible' : ''}`}
